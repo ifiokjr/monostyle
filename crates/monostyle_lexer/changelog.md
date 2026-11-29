@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.29](https://github.com/ifiokjr/monostyle/releases/tag/v0.3.29) (2026-11-29)
+
+### Fixes
+
+- **Mask JavaScript regex literals beyond the opener peek.** The scanner looked for a regex closer inside the six-character delimiter peek. A literal longer than that window, such as one whose character class contains a backtick, left the opening slash as code, and the backtick opened a template that was never closed. Every score after that point in the file was then wrong. The closer is now found on the rest of the line, and the literal counts as a value so the next slash still divides. _Owner:_ [@ifiokjr](https://github.com/ifiokjr) · _Review:_ [PR #107](https://github.com/ifiokjr/monostyle/pull/107)
+
 ## [0.3.28](https://github.com/ifiokjr/monostyle/releases/tag/v0.3.28) (2026-11-02)
 
 ### Features
