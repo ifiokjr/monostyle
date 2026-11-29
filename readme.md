@@ -226,6 +226,11 @@ Recognized as generated: `.g.dart`, `.freezed.dart`, `.pb.rs`, `.pb.go`, `_pb2.p
 <!-- {=configExample} -->
 
 ```toml
+# The gate for the whole run: `monostyle check` exits non-zero when a category
+# scores below it. A bare number sets both categories to the same value.
+[project]
+fail-under = { readability = 85, complexity = 80 }
+
 [scoring]
 half-life = 12.0
 
@@ -244,6 +249,12 @@ disabled-rules = ["readability/excessive-comments"]
 [rules.ignore]
 patterns = ["**/*.spec.ts", "crates/legacy/**"]
 generated = true
+
+# A per-file floor, not the project gate: every file must individually score at
+# or above these values.
+[fail-under]
+readability = 70.0
+complexity = 70.0
 ```
 
 `max-statements-per-group` and `max-consecutive-blank-lines` are the two halves of the same instruction: the first says when a run of statements needs a gap, the second says how large that gap may grow. `max-consecutive-blank-lines` is a floor rather than a cap for languages with their own convention — PEP 8 asks for two blank lines before a top-level Python definition, and `dart format` does the same — so the allowance is whichever is larger, and only a longer run is reported.

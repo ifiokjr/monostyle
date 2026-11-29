@@ -64,6 +64,7 @@
 		"**/node_modules/**",
 		"**/snapshots/**",
 		"crates/monostyle/tests/fixtures/**",
+		"crates/monostyle/benches/corpus/**",
 		"examples/**"
 	]
 }
