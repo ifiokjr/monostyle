@@ -453,69 +453,27 @@ jobs:
           echo "::error::No npm credential: OIDC is unavailable and NPM_TOKEN is unset."
           exit 1
 
-      - name: publish platform packages
+      - name: publish and verify every npm package
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           AUTH_PATH: ${{ steps.auth.outputs.path }}
         run: |
           set -euo pipefail
 
-          # Trusted publishing must not have a token in the environment: npm prefers the token when
-          # one is present, and an empty string still counts as present, so the variable is unset
-          # rather than blanked.
-          if [ "$AUTH_PATH" = "token" ]; then
-            export NODE_AUTH_TOKEN="$NPM_TOKEN"
-          else
-            unset NODE_AUTH_TOKEN || true
-          fi
+          version="${RELEASE_TAG#v}"
 
-          # Platform packages publish first: the launcher declares them as dependencies, and npm
-          # rejects a publish whose dependencies are not yet resolvable.
-          for suffix in \
-            darwin-arm64 darwin-x64 \
-            linux-arm64-gnu linux-arm64-musl \
-            linux-x64-gnu linux-x64-musl \
-            win32-arm64-msvc win32-x64-msvc
-          do
-            package="@monostyle-rs/cli-${suffix}"
-            echo "publishing ${package}"
-
-            # The `./` prefix is load-bearing: npm reads a bare `owner/name` argument as a GitHub
-            # shorthand, so `packages/monostyle__cli-<suffix>` was fetched as
-            # `ssh://git@github.com/packages/monostyle__cli-<suffix>.git` and failed on a missing
-            # SSH key instead of publishing the directory.
-            #
-            # A retry after a partial publish finds some packages already present, which is not an
-            # error. Any other failure is, so the check is on the message rather than the exit code.
-            if npm publish --provenance --access public "./packages/monostyle__cli-${suffix}" 2>&1 | tee publish.log; then
-              echo "${package} published"
-            elif grep -qi "cannot publish over\|already exists\|EPUBLISHCONFLICT\|previously published" publish.log; then
-              echo "${package} is already published; continuing"
-            else
-              echo "::error::Failed to publish ${package}"
-              exit 1
-            fi
-          done
-
-      - name: publish the launcher and the skill
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-          AUTH_PATH: ${{ steps.auth.outputs.path }}
-        run: |
-          set -euo pipefail
-
-          if [ "$AUTH_PATH" = "token" ]; then
-            export NODE_AUTH_TOKEN="$NPM_TOKEN"
-          else
-            unset NODE_AUTH_TOKEN || true
-          fi
-
-          npm publish --provenance --access public ./packages/monostyle__cli
-          npm publish --provenance --access public ./packages/monostyle__skill
+          # The script owns the dependency order (platforms, launcher, skill) and the exact-version
+          # check. It never treats a publish error as evidence that a package is live: it asks the
+          # registry for name@version, waits a bounded minute for replication, and fails the job when
+          # a package is missing or the registry cannot answer. A missing version gets one write
+          # attempt; every later read is read-only, and a re-run skips versions already proven live.
+          # Matching the error text is exactly what finalized 0.3.28 while
+          # `@monostyle-rs/cli-darwin-x64` was absent.
+          node scripts/npm-release.mjs publish --version "$version"
 
   # The release was created as a draft by the release workflow so a half-published release is
-  # never visible. Both registries have now accepted every package, so this is the step that makes
-  # the release public and marks it latest.
+  # never visible. Both registries have now accepted every package, and the exact npm versions are
+  # checked once more below, so this is the step that makes the release public and marks it latest.
   finalize-release:
     name: publish the github release
     needs: [validate, release, publish-crates, publish-npm]
@@ -525,6 +483,27 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: verify every npm package is live
+        run: |
+          set -euo pipefail
+
+          version="${RELEASE_TAG#v}"
+
+          # The publish job already checked this, and this job is the only one that makes the
+          # release public. Re-read the exact versions here so a missing package cannot ride a
+          # green earlier job into a final release.
+          node scripts/npm-release.mjs verify --version "$version"
+
       - name: flip the draft release public
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -238,6 +238,11 @@ jobs:
       - name: check the launcher parses
         run: node --check packages/monostyle__cli/bin/monostyle.js
 
+      - name: test the npm release verification
+        # The publish job depends on this script to tell a live package from an unreadable
+        # registry, so its failure modes are exercised here rather than only during a release.
+        run: node --test scripts/npm-release.test.mjs
+
   docs:
     name: docs
     runs-on: ubuntu-latest
