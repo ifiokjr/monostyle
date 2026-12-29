@@ -76,7 +76,7 @@ Complexity:
 The rules reward one habit above all: **give complex code room, and flatten it.**
 
 - A blank line before every control-flow statement. This is the cheapest fix and usually the largest single win, because it applies everywhere at once.
-- Early returns instead of nested `if`s. Extraction resets nesting to zero, so cognitive complexity drops even when the number of branches does not.
+- Flatten nested `if`s with early returns. Trace which inputs reach each `else`, including values outside the named cases. Check that those inputs still reach the same result after the rewrite.
 - A blank line between logical groups inside a function, so its phases are visible — placed at a boundary between concepts, never inside one (see the next section).
 - Split an argument list across lines when it does not fit — the rule measures rendered width, not just the count, so a short numeric call is left alone.
 - Comment the _why_ on any function that is genuinely complex. The score asks for this only above a cognitive threshold, so it does not nag simple code.
@@ -114,11 +114,11 @@ revision[..chunk.len()].copy_from_slice(chunk);
 The same reading applies everywhere:
 
 - **Build then use.** Constructing an object and the first thing done to it are one paragraph; the break belongs before the construction, not between the construction and its setup calls.
-- **Tests.** Arrange, act, assert are the paragraphs. Every line that prepares one fixture belongs together, and the assert block starts its own paragraph.
+- **Tests.** Give arrange, act and assert separate paragraphs. Keep fixture setup together. Start the action when you exercise the behaviour under test. In the last paragraph, read the resulting state and assert what should be true about it.
 - **Phases.** Fetch, then validate, then mutate, then return. A phase change is a boundary; a step inside a phase is not.
 - **Two statements that mention the same name are not automatically one concept.** A binding that is finished with, followed by a new idea that reads it, is a boundary; a binding followed by the lines that complete its own setup is not.
 
-The mechanical rule counts statements; paragraphs are what the count is a proxy for. Code that is paragraphed well never trips the rule, and code that trips it always has a boundary hiding somewhere near the finding. The converse does not hold: code can score a clean 100 and still be paragraphed wrong, because no rule measures where a concept starts. When the tool reports nothing, re-read this section against the diff before calling the work done.
+After splitting a long paragraph, rerun `monostyle check` on the file. Either side of the break may still be too long. Even when the check passes, read the diff once more to make sure each paragraph holds one concept.
 
 ## Two honest caveats
 

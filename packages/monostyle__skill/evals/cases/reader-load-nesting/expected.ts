@@ -7,20 +7,23 @@ export function resolvePermission(
 	flags: string[],
 ): Permission {
 	const suspended = flags.includes("suspended");
-	if (role === "guest") {
-		return !suspended && flags.includes("invited") ? "read" : "none";
-	}
-	if (role === "admin" && actor === owner) {
-		return suspended ? "write" : "admin";
-	}
+	const isOwner = actor === owner;
+
 	if (role === "admin") {
-		return suspended ? "read" : "write";
+		if (suspended) {
+			return isOwner ? "write" : "read";
+		}
+
+		return isOwner ? "admin" : "write";
 	}
-	if (role === "member" && actor === owner) {
-		return suspended ? "none" : "write";
-	}
+
 	if (role === "member") {
-		return suspended ? "none" : "read";
+		if (suspended) {
+			return "none";
+		}
+
+		return isOwner ? "write" : "read";
 	}
-	return "none";
+
+	return flags.includes("invited") ? "read" : "none";
 }
