@@ -235,6 +235,9 @@ jobs:
         # different version, which would otherwise only fail for users after publish.
         run: node scripts/check-packages.mjs
 
+      - name: compare the original and flattened skill permissions
+        run: node --test packages/monostyle__skill/evals/skill-permissions.test.mjs
+
       - name: check the launcher parses
         run: node --check packages/monostyle__cli/bin/monostyle.js
 

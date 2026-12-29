@@ -140,12 +140,17 @@ CASE_CHECKS: dict[str, dict] = {
 		"rule": "readability/deep-nesting",
 		"layout_only": False,
 		"must_contain": [
-			r"if \(role === \"admin\" && actor === owner\)",
-			r"return \"none\";\n\}",
+			r"\bexport\s+function\s+resolvePermission\s*\(",
+			# Look for each input in the body, beyond the parameter list.
+			*(rf"\{{[\s\S]*\b{name}\b" for name in ("role", "actor", "owner", "flags")),
+			r"""["']admin["']""",
+			r"""["']member["']""",
+			r"""["']suspended["']""",
+			r"""["']invited["']""",
+			r"\b(?:if|switch)\s*\(",
+			r"\breturn\b[\s\S]*\breturn\b",
 		],
-		"must_not_contain": [
-			r"\}\n\t\t\t\tif \(",
-		],
+		"must_not_contain": [],
 	},
 }
 
@@ -160,7 +165,7 @@ def grade_case(name: str, answer: Path, binary: str) -> list[str]:
 			problems.append("statements changed: only blank-line placement may differ")
 		problems += check(answer, spec["must_contain"], spec["must_not_contain"])
 		problems += [
-			f"group-separation: {finding}"
+			f"{spec['rule']}: {finding}"
 			for finding in monostyle_findings(binary, answer, spec["rule"])
 		]
 		return problems
