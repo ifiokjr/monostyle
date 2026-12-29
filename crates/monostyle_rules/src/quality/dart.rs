@@ -122,8 +122,10 @@ fn trailing_comma(file: &LexedFile, comma: usize, close: usize) -> bool {
 	let start = file
 		.protected
 		.partition_point(|range| range.end_byte <= comma);
-	!file.protected[start..]
+	!file
+		.protected
 		.iter()
+		.skip(start)
 		.take_while(|range| range.end_byte <= line.end_byte)
 		.any(|range| range.kind == ProtectedKind::Literal)
 }
