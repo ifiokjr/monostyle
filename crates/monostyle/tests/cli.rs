@@ -479,6 +479,49 @@ fn an_explicit_config_path_is_used() {
 // ---------------------------------------------------------------------------
 // Fix
 // ---------------------------------------------------------------------------
+#[cfg(unix)]
+#[test]
+fn fix_rejects_an_explicit_file_symlink_before_editing_any_file() {
+	let temp = tempfile::tempdir().expect("a temporary directory");
+	let directory = temp.path().join("src");
+	let regular = directory.join("regular.rs");
+	let link = directory.join("link.rs");
+	let target = temp.path().join("target.rs");
+	let input = include_bytes!("fixtures/fix/rust/const-static.input.rs");
+
+	std::fs::create_dir(&directory).expect("create source directory");
+	std::fs::write(&regular, input).expect("write regular file");
+	std::fs::write(&target, input).expect("write target");
+	std::os::unix::fs::symlink(&target, &link).expect("create symlink");
+
+	for dry_run in [false, true] {
+		let mut args = vec!["fix", regular.to_str().unwrap(), link.to_str().unwrap()];
+
+		if dry_run {
+			args.push("--dry-run");
+		}
+
+		let output = run(&args);
+		let error = String::from_utf8_lossy(&output.stderr);
+
+		assert_eq!(output.status.code(), Some(2), "{error}");
+		assert!(error.contains("symlink"), "{error}");
+		assert!(error.contains(link.to_str().unwrap()), "{error}");
+		assert_eq!(std::fs::read_link(&link).unwrap(), target);
+		assert_eq!(std::fs::read(&target).unwrap(), input);
+		assert_eq!(std::fs::read(&regular).unwrap(), input);
+	}
+
+	// A directory walk skips the link and still fixes the ordinary file beside it.
+	stdout(&["fix", directory.to_str().unwrap()]);
+	assert_eq!(
+		std::fs::read(&regular).unwrap(),
+		include_bytes!("fixtures/fix/rust/const-static.expected.rs")
+	);
+	assert_eq!(std::fs::read_link(&link).unwrap(), target);
+	assert_eq!(std::fs::read(&target).unwrap(), input);
+}
+
 #[test]
 fn fix_dry_run_writes_nothing() {
 	let temp = tempfile::tempdir().expect("a temporary directory");
