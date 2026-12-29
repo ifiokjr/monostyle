@@ -21,14 +21,16 @@ use monostyle_lexer::LineKind;
 
 use crate::config::RulesConfig;
 
+mod dart;
+
 /// Reports numeric literals that carry meaning without naming it.
 ///
 /// A `3` in an expression forces the reader to work out what it counts. The rule stays quiet on the
 /// values where a bare literal is universal — `0`, `1`, `2`, and the common round numbers — because
 /// flagging those is noise, and noise is what makes people stop reading findings.
 ///
-/// The walk is deliberately line-by-line rather than unit-scoped: a magic number costs the reader
-/// at the line it sits on, wherever it sits, so scope would only add bookkeeping.
+/// Most naming conventions are local to a line. Dart enum entries can span several lines
+/// and look like ordinary calls outside the enum, so they need the surrounding declaration.
 #[must_use]
 pub fn magic_numbers(file: &LexedFile, config: &RulesConfig) -> Vec<Finding> {
 	if !config.report_magic_numbers {
@@ -36,6 +38,7 @@ pub fn magic_numbers(file: &LexedFile, config: &RulesConfig) -> Vec<Finding> {
 	}
 
 	let mut findings = Vec::new();
+	let enum_codes = dart::enum_codes(file);
 
 	for line in &file.lines {
 		if !line.is_code() {
@@ -47,7 +50,12 @@ pub fn magic_numbers(file: &LexedFile, config: &RulesConfig) -> Vec<Finding> {
 		}
 
 		for literal in unnamed_literals(line) {
-			findings.push(magic_number_finding(line, literal.text));
+			if enum_codes
+				.binary_search(&(line.start_byte + literal.start))
+				.is_err()
+			{
+				findings.push(magic_number_finding(line, literal.text));
+			}
 		}
 	}
 
@@ -370,6 +378,8 @@ fn report_run(
 
 /// A numeric literal found in a line.
 struct NumericLiteral<'line> {
+	/// Byte offset in the masked line.
+	start: usize,
 	/// The literal as written, borrowed from the line it was found on.
 	text: &'line str,
 	/// Its parsed value.
@@ -397,8 +407,10 @@ fn numeric_literals(text: &str) -> Vec<NumericLiteral<'_>> {
 				}
 			}
 
-			if let Some(literal) = parsed_literal(&text[start..end]) {
-				literals.push(literal);
+			let text = &text[start..end];
+
+			if let Some(value) = parsed_literal(text) {
+				literals.push(NumericLiteral { start, text, value });
 			}
 
 			// The literal's last character is part of a word, so a digit cannot directly follow.
@@ -416,7 +428,7 @@ fn numeric_literals(text: &str) -> Vec<NumericLiteral<'_>> {
 /// A version string or hash looks numeric but is not a quantity, so requiring a parse keeps them
 /// out. Anything with more than nine digits is a timestamp or an embedded identifier rather than
 /// a meaningful constant.
-fn parsed_literal(text: &str) -> Option<NumericLiteral<'_>> {
+fn parsed_literal(text: &str) -> Option<f64> {
 	/// The longest literal worth parsing: digits, separators, a sign, an exponent marker.
 	const MAX_LENGTH: usize = 40;
 
@@ -441,7 +453,7 @@ fn parsed_literal(text: &str) -> Option<NumericLiteral<'_>> {
 		return None;
 	}
 
-	Some(NumericLiteral { text, value })
+	Some(value)
 }
 
 /// Whether a value is conventional enough that a bare literal is fine.

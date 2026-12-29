@@ -67,6 +67,65 @@ fn a_literal_in_a_constant_declaration_is_already_named() {
 }
 
 #[test]
+fn dart_enum_entries_name_their_single_numeric_argument() {
+	let source = r"
+enum ErrorCode {
+  invalid(47), jsonRpcParseError(-32_700), // ; }
+  timeout(/* ; } */ 48,),
+  unavailable(
+    -49, // trailing comma
+  ),
+  other(
+    50);
+  const ErrorCode(this.code);
+  final int code;
+}
+";
+	let findings = quality::magic_numbers(&lex(source, Language::Dart), &RulesConfig::default());
+
+	assert!(findings.is_empty(), "{findings:?}");
+}
+
+#[test]
+fn dart_enum_exemption_is_local_to_each_direct_argument() {
+	let source = r"
+enum Code { valid(47), nested(wrap(48)), sum(49 + 50), pair(51, 52),
+  more(53, wrap(54), 55), label(59, 'error'), last(56); int method() => wrap(57);
+}
+enum Plain { first, second } int later() => wrap(58);
+";
+	let findings = quality::magic_numbers(&lex(source, Language::Dart), &RulesConfig::default());
+	let expected = [48, 49, 50, 51, 52, 53, 54, 55, 59, 57, 58];
+
+	assert_eq!(findings.len(), expected.len(), "{findings:?}");
+
+	for (finding, number) in findings.iter().zip(expected) {
+		assert!(
+			finding.message.contains(&format!("`{number}`")),
+			"{finding:?}"
+		);
+	}
+}
+
+#[test]
+fn only_real_dart_enums_name_numeric_arguments() {
+	let source = r#"
+// enum Fake {
+void run() {
+  print("enum AlsoFake {");
+  invalid(47);
+}
+"#;
+	let findings = quality::magic_numbers(&lex(source, Language::Dart), &RulesConfig::default());
+
+	assert_eq!(findings.len(), 1, "{findings:?}");
+	assert_eq!(
+		run(quality::magic_numbers, "enum Code { invalid(47) }").len(),
+		1
+	);
+}
+
+#[test]
 fn digits_inside_an_identifier_are_not_literals() {
 	let findings = run(
 		quality::magic_numbers,
