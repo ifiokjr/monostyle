@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.30](https://github.com/ifiokjr/monostyle/releases/tag/v0.3.30) (2026-12-29)
+
+### Fixes
+
+- **Recognize numeric codes named by Dart enum entries.** `readability/magic-number` now treats the single numeric argument in a Dart enum entry such as `jsonRpcParseError(-32700)` as named by the entry. Numbers in nested calls, arithmetic expressions, and enum methods remain subject to the rule. _Owner:_ [@ifiokjr](https://github.com/ifiokjr) · _Review:_ [PR #117](https://github.com/ifiokjr/monostyle/pull/117)
+
 ## [0.3.29](https://github.com/ifiokjr/monostyle/releases/tag/v0.3.29) (2026-11-29)
 
 ### Changed
