@@ -25,17 +25,19 @@ curl() {
 }
 `;
 
-for (const [ref, version, pin] of [
-	["v0.3.17", "", "0.3.17"],
-	["12.34.56", "", "12.34.56"],
-	["v0.3.17", "v1.2.3", "1.2.3"],
-	[sha, "1.2.3", "1.2.3"],
-	[sha, ""],
-	["main", ""],
-	["1.2.3-fix", ""],
-	["v1.2.3.4", ""],
-	["1x.2.3", ""],
-]) {
+for (
+	const [ref, version, pin] of [
+		["v0.3.17", "", "0.3.17"],
+		["12.34.56", "", "12.34.56"],
+		["v0.3.17", "v1.2.3", "1.2.3"],
+		[sha, "1.2.3", "1.2.3"],
+		[sha, ""],
+		["main", ""],
+		["1.2.3-fix", ""],
+		["v1.2.3.4", ""],
+		["1x.2.3", ""],
+	]
+) {
 	test(`@${ref} version=${version || "(default)"} downloads ${pin || "latest"}`, (t) => {
 		const temp = fs.mkdtempSync(path.join(os.tmpdir(), "monostyle-action-"));
 		t.after(() => fs.rmSync(temp, { recursive: true, force: true }));

@@ -4,6 +4,17 @@ All notable changes to this project are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.30](https://github.com/ifiokjr/monostyle/releases/tag/v0.3.30) (2026-12-29)
+
+Grouped release for `release`.
+
+### Fixes
+
+- **The action honors version pins with a leading v.** Using `ifiokjr/monostyle@v0.3.17` or setting `version: v0.3.17` now downloads the pinned binary. Branch names such as `1.2.3-fix` resolve to the latest release. _Packages:_ 🟢 _monostyle_ _Owner:_ [@ifiokjr](https://github.com/ifiokjr) · _Review:_ [PR #114](https://github.com/ifiokjr/monostyle/pull/114)
+- **Keep `monostyle fix` from replacing file symlinks.** When you pass a file symlink explicitly, `monostyle fix` now reports the path and exits before editing any files, including in `--dry-run` mode. Pass the target path directly to fix it. _Packages:_ 🟢 _monostyle_ _Owner:_ [@ifiokjr](https://github.com/ifiokjr) · _Review:_ [PR #116](https://github.com/ifiokjr/monostyle/pull/116)
+- **Recognize numeric codes named by Dart enum entries.** `readability/magic-number` now treats the single numeric argument in a Dart enum entry such as `jsonRpcParseError(-32700)` as named by the entry. Numbers in nested calls, arithmetic expressions, and enum methods remain subject to the rule. _Packages:_ 🟢 _monostyle_rules_ _Owner:_ [@ifiokjr](https://github.com/ifiokjr) · _Review:_ [PR #117](https://github.com/ifiokjr/monostyle/pull/117)
+- **Preserve fallback behaviour when flattening decisions.** The rewritten function now preserves read access for invited users outside the admin and member roles, even when suspended. The skill also explains how to check fallback paths and review paragraph breaks. _Packages:_ 🟢 _@monostyle-rs/skill_ _Owner:_ [@ifiokjr](https://github.com/ifiokjr) · _Review:_ [PR #115](https://github.com/ifiokjr/monostyle/pull/115)
+
 ## [0.3.29](https://github.com/ifiokjr/monostyle/releases/tag/v0.3.29) (2026-11-29)
 
 Grouped release for `release`.

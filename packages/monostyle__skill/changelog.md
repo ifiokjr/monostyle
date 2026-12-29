@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.30](https://github.com/ifiokjr/monostyle/releases/tag/v0.3.30) (2026-12-29)
+
+### Fixes
+
+- **Preserve fallback behaviour when flattening decisions.** The rewritten function now preserves read access for invited users outside the admin and member roles, even when suspended. The skill also explains how to check fallback paths and review paragraph breaks. _Owner:_ [@ifiokjr](https://github.com/ifiokjr) · _Review:_ [PR #115](https://github.com/ifiokjr/monostyle/pull/115)
+
 ## [0.3.29](https://github.com/ifiokjr/monostyle/releases/tag/v0.3.29) (2026-11-29)
 
 ### Changed
