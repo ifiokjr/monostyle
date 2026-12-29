@@ -9,6 +9,7 @@ use std::path::PathBuf;
 
 use monostyle::fix::enters_protected;
 use monostyle::fix::fix_file;
+use monostyle::fix::fix_source;
 use monostyle_core::Fix;
 use monostyle_core::Span;
 
@@ -23,6 +24,53 @@ fn temp_file(name: &str, extension: &str, source: &str) -> PathBuf {
 
 fn insertion(offset: usize) -> Fix {
 	Fix::insert(Span::new(offset, offset, 1, 1), "\n", "test insertion")
+}
+
+#[cfg(unix)]
+#[test]
+fn file_and_source_fixes_refuse_symlinks_even_in_dry_runs() {
+	let temp = tempfile::tempdir().expect("a temporary directory");
+	let target = temp.path().join("target.rs");
+	let link = temp.path().join("link.rs");
+	let source = "fn main() {}\n";
+	let fixes = [insertion(0)];
+
+	std::fs::write(&target, source).expect("write target");
+	std::os::unix::fs::symlink(&target, &link).expect("create symlink");
+
+	for dry_run in [true, false] {
+		for result in [
+			fix_file(&link, &fixes, dry_run),
+			fix_source(&link, source, &fixes, dry_run),
+		] {
+			let error = result.expect_err("a symlink should be refused");
+			let message = error.to_string();
+
+			assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
+			assert!(message.contains("symlink"), "{message}");
+			assert!(message.contains(link.to_str().unwrap()), "{message}");
+		}
+
+		assert_eq!(std::fs::read_link(&link).unwrap(), target);
+		assert_eq!(std::fs::read(&target).unwrap(), source.as_bytes());
+	}
+
+	// A read through a dangling link would fail with NotFound before the symlink check.
+	std::fs::remove_file(&target).expect("remove target");
+	let error = fix_file(&link, &fixes, false).expect_err("refuse link before reading");
+
+	assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
+}
+
+#[test]
+fn a_source_dry_run_needs_no_file_on_disk() {
+	let temp = tempfile::tempdir().expect("a temporary directory");
+	let path = temp.path().join("unsaved.rs");
+	let outcome = fix_source(&path, "fn main() {}\n", &[insertion(0)], true).expect("dry run");
+
+	assert_eq!(outcome.applied, 1);
+	assert!(!outcome.written);
+	assert!(!path.exists());
 }
 
 #[test]

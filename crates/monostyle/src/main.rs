@@ -434,6 +434,8 @@ fn fix_paths(
 	for path in &args.paths {
 		if path.is_dir() {
 			paths.append(&mut collect_paths(path, !args.no_ignore, ignore));
+		} else if path.is_symlink() {
+			return Err(format!("refusing to fix symlink: {}", path.display()));
 		} else if path.is_file() {
 			paths.push(path.clone());
 		} else {

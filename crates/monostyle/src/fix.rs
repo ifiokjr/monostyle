@@ -140,16 +140,35 @@ pub fn enters_protected(fix: &Fix, ranges: &[ProtectedRange]) -> bool {
 	})
 }
 
+/// Reading follows a symlink, but renaming the replacement would destroy the link itself.
+/// A missing path is valid for a caller supplying source in memory.
+fn fix_metadata(path: &Path) -> std::io::Result<Option<std::fs::Metadata>> {
+	match path.symlink_metadata() {
+		Ok(metadata) if metadata.is_symlink() => {
+			Err(std::io::Error::new(
+				std::io::ErrorKind::InvalidInput,
+				format!("refusing to fix symlink: {}", path.display()),
+			))
+		}
+		Ok(metadata) => Ok(Some(metadata)),
+		Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+		Err(error) => Err(error),
+	}
+}
+
 /// Writes `fixes` to `path`, or reports what would be written.
 ///
 /// A dry run performs every step except the write, so the reported counts are the ones a real run
-/// would produce.
+/// would produce. Both modes reject symlinks before reading the file.
 pub fn fix_file(path: &Path, fixes: &[Fix], dry_run: bool) -> std::io::Result<AppliedFixes> {
+	fix_metadata(path)?;
+
 	let source = std::fs::read_to_string(path)?;
 	fix_source(path, &source, fixes, dry_run)
 }
 
 /// Applies `fixes` to already-read `source` and writes the result to `path`.
+/// A symlink is refused even in a dry run, which otherwise needs no file on disk.
 ///
 /// Split from [`fix_file`] so a caller that has already read the file — the `fix` command, whose
 /// analysis of that text produced the fixes — passes one buffer instead of reading the file twice.
@@ -162,6 +181,8 @@ pub fn fix_source(
 	fixes: &[Fix],
 	dry_run: bool,
 ) -> std::io::Result<AppliedFixes> {
+	fix_metadata(path)?;
+
 	let scan = scan_of(path, source);
 
 	// A scan that needed recovery means the lexer guessed where the constructs end. Its protected
@@ -215,7 +236,7 @@ fn write_atomic(path: &Path, text: &str) -> std::io::Result<()> {
 	let attempt = || {
 		std::fs::write(&temporary, text)?;
 
-		if let Ok(metadata) = std::fs::metadata(path) {
+		if let Some(metadata) = fix_metadata(path)? {
 			std::fs::set_permissions(&temporary, metadata.permissions())?;
 		}
 
